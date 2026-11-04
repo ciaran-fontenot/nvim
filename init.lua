@@ -190,11 +190,13 @@ do
   vim.diagnostic.config {
     update_in_insert = false,
     severity_sort = true,
-    float = { border = 'rounded', source = 'if_many' },
+    float = { border = 'rounded', source = 'if_many', max_width = 80 }, -- Floats wrap long messages
     underline = { severity = { min = vim.diagnostic.severity.WARN } },
 
-    -- Can switch between these as you prefer
-    virtual_text = true, -- Text shows up at the end of the line
+    -- Show only a short severity marker at the end of the line; full message is in the float
+    virtual_text = {
+      format = function(diagnostic) return ({ 'E', 'W', 'I', 'H' })[diagnostic.severity] end,
+    },
     virtual_lines = false, -- Text shows up underneath the line, with virtual lines
 
     -- Auto open the float, so you can easily read the errors when jumping with `[d` and `]d`
@@ -208,6 +210,13 @@ do
       end,
     },
   }
+
+  -- Show the full (wrapped) diagnostics for the current line in a float when the cursor rests
+  vim.api.nvim_create_autocmd('CursorHold', {
+    desc = 'Show diagnostic float for current line',
+    group = vim.api.nvim_create_augroup('kickstart-diagnostic-float', { clear = true }),
+    callback = function() vim.diagnostic.open_float { scope = 'line', focus = false } end,
+  })
 
   vim.keymap.set('n', '<leader>q', vim.diagnostic.setloclist, { desc = 'Open diagnostic [Q]uickfix list' })
 
